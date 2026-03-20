@@ -6,6 +6,7 @@ import userRoutes from './routes/userRoutes'
 import projectRoutes from './routes/projectRoutes'
 import layerRoutes from './routes/layerRoutes'
 import aiRoutes from './routes/aiRoutes'
+import groupRoutes from './routes/groupRoutes'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -21,5 +22,6 @@ app.route('/user', userRoutes)
 app.route('/project', projectRoutes)
 app.route('/layer', layerRoutes)
 app.route('/ai', aiRoutes)
+app.route('/group', groupRoutes)
 
 export default app

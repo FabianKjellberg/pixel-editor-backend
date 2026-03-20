@@ -1,4 +1,5 @@
 export type LayerEntity = {
+  type: 'layer'
   id: string;
   blobKey: string;
   projectId: string;
@@ -9,6 +10,8 @@ export type LayerEntity = {
   y: number;
   length: number;
   zIndex: number; 
+  opacity: number;
+  visible: boolean;
 }
 
 export type LayerRow = {
@@ -22,6 +25,8 @@ export type LayerRow = {
   y: number;
   length: number;
   z_index: number; 
+  opacity: number;
+  visible: boolean;
 }
 
 export type LayerMetaData = {
@@ -36,6 +41,7 @@ export type LayerMetaData = {
 export const layerMapper = {
   fromRow: (layer: LayerRow): LayerEntity => {
     return {
+      type: 'layer',
       id: layer.id,
       blobKey: layer.blob_key,
       projectId: layer.project_id,
@@ -45,7 +51,9 @@ export const layerMapper = {
       x: layer.x,
       y: layer.y,
       length: layer.length,
-      zIndex: layer.z_index
+      zIndex: layer.z_index,
+      opacity: layer.opacity,
+      visible: layer.visible,
     }
   },
   toRow: (layer: LayerEntity): LayerRow => {
@@ -59,7 +67,9 @@ export const layerMapper = {
       x: layer.x,
       y: layer.y,
       length: layer.length,
-      z_index: layer.zIndex
+      z_index: layer.zIndex,
+      opacity: layer.opacity,
+      visible: layer.visible,
     }
   },
   compareMetadata: (layer: LayerEntity, metadata: LayerMetaData): boolean => {

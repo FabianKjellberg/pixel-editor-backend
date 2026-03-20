@@ -8,8 +8,8 @@ export function CreateLayerStatement(
 ): D1PreparedStatement {
   return db
     .prepare(`
-      INSERT INTO layer (id, blob_key, project_id, name, width, height, x, y, length, z_index)
-        VALUES (?, ?, ?, ? ,? ,? ,?, ?, ?, ?)
+      INSERT INTO layer (id, blob_key, project_id, name, width, height, x, y, length, z_index, visible, opacity)
+        VALUES (?, ?, ?, ? ,? ,? ,?, ?, ?, ?, ?, ?)
     `)
     .bind(
       params.id,
@@ -21,7 +21,9 @@ export function CreateLayerStatement(
       params.x,
       params.y,
       params.length,
-      params.zIndex
+      params.zIndex,
+      params.visible,
+      params.opacity,
     )
 }
 
@@ -29,10 +31,12 @@ export async function CreateLayer(
   db: D1Database, 
   params: LayerEntity
 ): Promise<void> {
+  console.log(params)
+  
   await db
     .prepare(`
-      INSERT INTO layer (id, blob_key, project_id, name, width, height, x, y, length, z_index)
-        VALUES (?, ?, ?, ? ,? ,? ,?, ?, ?, ?)
+      INSERT INTO layer (id, blob_key, project_id, name, width, height, x, y, length, z_index, visible, opacity)
+        VALUES (?, ?, ?, ? ,? ,? ,?, ?, ?, ?, ? ,?)
     `)
     .bind(
       params.id,
@@ -44,7 +48,9 @@ export async function CreateLayer(
       params.x,
       params.y,
       params.length,
-      params.zIndex
+      params.zIndex,
+      params.visible,
+      params.opacity,
     ).run();
 }
 
@@ -137,4 +143,65 @@ export async function PushLayerIndexesDown(db: D1Database, projectId: string, in
     `)
     .bind(projectId, index)
     .run();
+}
+
+export function UpdateLayerOrderStatement(db: D1Database, id: string, index: number): D1PreparedStatement {
+  return db
+    .prepare(`
+      UPDATE layer 
+      SET z_index = ?
+      WHERE id = ?
+    `)
+    .bind(index, id);
+}
+
+export async function GetLayersFromIndexRange(db: D1Database, projectId: string, startIndex: number, endIndex: number): Promise<LayerEntity[]> {
+  const response = await db
+    .prepare(`
+        SELECT * FROM layer 
+        WHERE z_index >= ?
+        AND z_index <= ?
+        AND project_id = ?
+    `)
+    .bind(startIndex, endIndex, projectId)
+    .all<LayerRow>()
+
+    return response.results.map((lr) => layerMapper.fromRow(lr));
+}
+
+export async function EnsureLayerExist(db: D1Database, id: string): Promise<boolean> {
+  const layer = await db.prepare(`
+    SELECT * FROM layer
+    WHERE id = ?
+  `)
+  .bind(id).first<LayerRow>()
+
+  return !!layer
+}
+
+export async function UpdateLayerNameStatement(db: D1Database, id: string, name: string): Promise<D1PreparedStatement> {
+  return db.prepare(`
+    UPDATE layer
+    SET name = ?
+    WHERE id = ?
+  `)
+  .bind(name, id)
+}
+
+export async function UpdateOpacityStatement(db: D1Database, id: string, opacity: number): Promise<D1PreparedStatement> {
+  return db.prepare(`
+    UPDATE layer
+    SET opacity = ?
+    WHERE id = ?
+  `)
+  .bind(opacity, id)
+}
+
+export async function UpdateVisibleStatement(db: D1Database, id: string, visible: boolean): Promise<D1PreparedStatement> {
+  return db.prepare(`
+  UPDATE layer
+  SET visible = ?
+  WHERE id = ?
+`)
+.bind(visible ? 1 : 0, id)
 }
