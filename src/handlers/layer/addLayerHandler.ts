@@ -13,6 +13,8 @@ type AddLayerRequestBody = {
   zIndex?: number;
   layerId: string;
   name: string;
+  opacity: number,
+  visible: boolean,
 }
 
 type AddLayerResponseBody = {
@@ -30,10 +32,6 @@ export const addLayerHandler = async (c: Context) => {
 
     if (!project) return c.json({message: "not found"}, 404)
 
-    if (body.zIndex) {
-      await queries.layer.PushLayerIndexesDown(db, project.id, body.zIndex);
-    }
-
     const realZIndex: number = body.zIndex ? body.zIndex : await queries.project.GetLayerCount(db, project.id);
 
     const layerExt: string = "bin";
@@ -44,6 +42,7 @@ export const addLayerHandler = async (c: Context) => {
     });
 
     const layer: LayerEntity = {
+      type: 'layer',
       id: body.layerId,
       blobKey,
       projectId: project.id,
@@ -54,6 +53,8 @@ export const addLayerHandler = async (c: Context) => {
       y: body.y,
       length: body.length,
       zIndex: realZIndex,
+      opacity: body.opacity,
+      visible: body.visible,
     }
 
     await queries.layer.CreateLayer(db, layer)

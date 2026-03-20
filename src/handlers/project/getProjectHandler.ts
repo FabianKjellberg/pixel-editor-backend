@@ -3,6 +3,7 @@ import { ProjectEntity } from '../../models/Project';
 import { LayerEntity } from '../../models/Layer';
 import { queries } from '../../queries';
 import { makeObjectUrl, makeSigner } from '../../util/blobUtil';
+import { GroupEntity, GroupEntityPart, groupMapper } from '../../models/Group';
 
 type ProjectBody = {
   id: string,
@@ -14,6 +15,7 @@ type ProjectBody = {
 }
 
 type LayerBody = {
+  type: 'layer';
   id: string;
   name: string;
   signedBlobUrl: string;
@@ -22,11 +24,15 @@ type LayerBody = {
   x: number;
   y:number;
   zIndex: number;
+  opacity: number;
+  visible: boolean
 }
+
+type LayerItemBody = LayerBody | GroupEntityPart
 
 type ReponseBody = {
   project: ProjectBody;
-  layers: LayerBody[];
+  layers: LayerItemBody[];
 }
 
 export const getProjectHandler = async (c: Context) => {
@@ -56,6 +62,11 @@ export const getProjectHandler = async (c: Context) => {
     const layers: LayerEntity[] = 
       await queries.layer.GetLayersFromProjectId(db, projectId);
 
+    const groups: GroupEntity[] =
+      await queries.group.GetGroupsFromProjectId(db, projectId);
+
+    console.log(groups)
+    
     const layerBodies: LayerBody[] = 
       await Promise.all(layers.map(async (layer) => {
         const url = makeObjectUrl(c.env, layer.blobKey, 180);
@@ -66,6 +77,7 @@ export const getProjectHandler = async (c: Context) => {
         );
 
         return {
+          type: 'layer',
           id: layer.id,
           name: layer.name,
           signedBlobUrl: signedUrl.url,
@@ -74,12 +86,19 @@ export const getProjectHandler = async (c: Context) => {
           x: layer.x,
           y: layer.y,
           zIndex: layer.zIndex,
+          opacity: layer.opacity,
+          visible: layer.visible,
         }
     }))
 
+    const groupBodies: GroupEntityPart[] = 
+      groups.flatMap((group) => groupMapper.toStartAndEnd(group))
+
+    const responseLayers = [...layerBodies, ...groupBodies].sort((a,b) => a.zIndex - b.zIndex)
+
     const responseBody: ReponseBody = {
       project: projectBody,
-      layers: layerBodies,
+      layers: responseLayers,
     }
 
     return c.json(responseBody , 200);
